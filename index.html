@@ -22,7 +22,7 @@ label{font-size:13px;color:var(--muted)}
 .gaji input{flex:1;min-width:0;border:0;background:transparent;color:var(--text);font-size:28px;font-weight:700;outline:none}
 .bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line);margin:4px 0 8px}
 .bar div{transition:width .2s}
-.row{display:grid;grid-template-columns:1fr 74px;gap:4px 10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
 .row:first-of-type{border-top:0}
 .nm{font-weight:600;display:flex;align-items:center;gap:8px}
 .dot{width:10px;height:10px;border-radius:50%}
@@ -32,6 +32,11 @@ label{font-size:13px;color:var(--muted)}
 .total{display:flex;justify-content:space-between;font-weight:600}
 .warn{color:var(--bad);font-size:13px;margin-top:6px;min-height:18px}
 button{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:15px;cursor:pointer}
+.del{width:28px;height:28px;padding:0;border-radius:50%;font-size:18px;line-height:1;color:var(--muted);margin-left:4px}
+.addrow{display:flex;gap:8px;margin-top:8px}
+.addrow input{flex:1;min-width:0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font-size:15px}
+#add{width:auto;padding:0 16px;background:var(--accent);color:#fff;border:0;font-weight:600}
+.nmt{word-break:break-word}
 </style>
 </head>
 <body>
@@ -48,25 +53,46 @@ button{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);b
 <div class="warn" id="warn"></div>
 </div>
 <div class="card total"><span>Total dialokasikan</span><span id="ta">Rp 0</span></div>
+<div class="card"><label for="nn">Tambah kebutuhan lain</label>
+<div class="addrow"><input id="nn" maxlength="30" placeholder="Contoh: Pulsa, Kos, Hobi"><button id="add">+ Tambah</button></div></div>
 <button id="reset">Kembalikan persen awal</button>
 </main>
 <script>
 var DEF=[["Bensin",15,"#e67e22"],["Jajan",15,"#e84393"],["Main",10,"#0984e3"],["Dana darurat",20,"#d4a017"],["Menabung",40,"#1f9d6f"]];
-var cats=DEF.map(function(c){return{n:c[0],p:c[1],c:c[2]}});
+var PAL=["#e67e22","#e84393","#0984e3","#d4a017","#1f9d6f","#8e44ad","#16a085","#c0392b","#2c3e50","#f39c12"];
+function mk(c){return{n:c[0],p:c[1],c:c[2]}}
+var cats=DEF.map(mk);
 var gaji=0;
 var K="atur-gaji-v1";
 function rp(n){return "Rp "+Math.round(n).toLocaleString("id-ID")}
-function save(){try{localStorage.setItem(K,JSON.stringify({gaji:gaji,p:cats.map(function(c){return c.p})}))}catch(e){}}
-function load(){try{var d=JSON.parse(localStorage.getItem(K)||"null");if(d){gaji=+d.gaji||0;if(d.p&&d.p.length===cats.length)d.p.forEach(function(v,i){cats[i].p=+v||0})}}catch(e){}}
+function save(){try{localStorage.setItem(K,JSON.stringify({gaji:gaji,cats:cats}))}catch(e){}}
+function load(){try{var d=JSON.parse(localStorage.getItem(K)||"null");if(d){gaji=+d.gaji||0;if(Array.isArray(d.cats))cats=d.cats.map(function(c){return{n:String(c.n||"").slice(0,30),p:+c.p||0,c:c.c||"#888"}});else if(d.p&&d.p.length===cats.length)d.p.forEach(function(v,i){cats[i].p=+v||0})}}catch(e){}}
 var list=document.getElementById("list");
 function build(){
 list.innerHTML="";
 cats.forEach(function(c,i){
 var r=document.createElement("div");r.className="row";
-r.innerHTML='<div class="nm"><span class="dot" style="background:'+c.c+'"></span>'+c.n+'</div><div class="pct"><input type="number" inputmode="decimal" min="0" max="100" step="any" value="'+c.p+'" data-i="'+i+'">%</div><div class="amt" id="a'+i+'"></div>';
-list.appendChild(r)});
-list.querySelectorAll("input").forEach(function(el){el.addEventListener("input",function(){cats[+el.dataset.i].p=parseFloat(el.value)||0;calc();save()})})
+var nm=document.createElement("div");nm.className="nm";
+var d=document.createElement("span");d.className="dot";d.style.background=c.c;
+var t=document.createElement("span");t.className="nmt";t.textContent=c.n;
+nm.appendChild(d);nm.appendChild(t);
+var p=document.createElement("div");p.className="pct";
+var inp=document.createElement("input");inp.type="number";inp.inputMode="decimal";inp.min=0;inp.step="any";inp.value=c.p;
+inp.addEventListener("input",function(){c.p=parseFloat(inp.value)||0;calc();save()});
+var x=document.createElement("button");x.className="del";x.textContent="\u00d7";x.setAttribute("aria-label","Hapus "+c.n);
+x.addEventListener("click",function(){cats.splice(i,1);build();calc();save()});
+p.appendChild(inp);p.appendChild(document.createTextNode("%"));p.appendChild(x);
+var a=document.createElement("div");a.className="amt";a.id="a"+i;
+r.appendChild(nm);r.appendChild(p);r.appendChild(a);list.appendChild(r)});
 }
+function addCat(){
+var nn=document.getElementById("nn");var n=nn.value.trim();
+if(!n)return;
+cats.push({n:n,p:0,c:PAL[cats.length%PAL.length]});
+nn.value="";build();calc();save();
+}
+document.getElementById("add").addEventListener("click",addCat);
+document.getElementById("nn").addEventListener("keydown",function(e){if(e.key==="Enter")addCat()});
 function calc(){
 var tp=0,ta=0;
 cats.forEach(function(c,i){var a=gaji*c.p/100;tp+=c.p;ta+=a;document.getElementById("a"+i).textContent=rp(a)});
@@ -79,7 +105,7 @@ w.textContent=tp>100?"Lebih "+(Math.round((tp-100)*100)/100)+"% dari gaji. Kuran
 }
 var gi=document.getElementById("gaji");
 gi.addEventListener("input",function(){var v=gi.value.replace(/\D/g,"");gaji=+v||0;gi.value=gaji?gaji.toLocaleString("id-ID"):"";calc();save()});
-document.getElementById("reset").addEventListener("click",function(){cats.forEach(function(c,i){c.p=DEF[i][1]});build();calc();save()});
+document.getElementById("reset").addEventListener("click",function(){cats=DEF.map(mk);build();calc();save()});
 load();build();gi.value=gaji?gaji.toLocaleString("id-ID"):"";calc();
 </script>
 </body>
