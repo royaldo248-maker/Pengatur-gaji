@@ -1,2 +1,2 @@
 # Pengatur-gaji
-Mengatur gaji bulananmy
+Mengatur gaji bulananmu
